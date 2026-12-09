@@ -1,4 +1,4 @@
-name: Build AlphaDesk V15
+name: Build AlphaDesk V16
 on:
   push:
     branches: [ "main" ]
@@ -18,5 +18,5 @@ jobs:
     - run: gradle --no-daemon assembleDebug
     - uses: actions/upload-artifact@v4
       with:
-        name: AlphaDesk-V15-APK
+        name: AlphaDesk-V16-APK
         path: app/build/outputs/apk/debug/app-debug.apk
