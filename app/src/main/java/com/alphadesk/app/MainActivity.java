@@ -14,6 +14,8 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private boolean authStarted = false;
+    private boolean authenticated = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,11 +26,21 @@ public class MainActivity extends Activity {
             WebSettings s = webView.getSettings();
             s.setJavaScriptEnabled(true);
             s.setDomStorageEnabled(true);
+            s.setUseWideViewPort(true);
+            s.setLoadWithOverviewMode(true);
             webView.setWebViewClient(new WebViewClient());
             setContentView(webView);
-            startBiometricAuth();
         } catch (Throwable t) {
             showError(t);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !authStarted && !authenticated) {
+            authStarted = true;
+            startBiometricAuth();
         }
     }
 
@@ -50,11 +62,21 @@ public class MainActivity extends Activity {
                     new BiometricPrompt.AuthenticationCallback() {
                         @Override
                         public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                            authenticated = true;
                             runOnUiThread(() -> openDashboard());
                         }
                         @Override
                         public void onAuthenticationError(int errorCode, CharSequence errString) {
-                            runOnUiThread(() -> finish());
+                            runOnUiThread(() -> {
+                                if (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS ||
+                                    errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT ||
+                                    errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL) {
+                                    authenticated = true;
+                                    openDashboard();
+                                } else {
+                                    finish();
+                                }
+                            });
                         }
                     }
                 );
@@ -62,6 +84,7 @@ public class MainActivity extends Activity {
             }
         } catch (Throwable ignored) {
         }
+        authenticated = true;
         openDashboard();
     }
 
